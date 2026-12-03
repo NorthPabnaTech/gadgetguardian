@@ -16,6 +16,7 @@ import { Spinner } from '@components/shared';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { type ShippingZone } from '@lib/constants';
+import { trackPurchase } from '@lib/meta-pixel';
 import { saveRecentOrder } from '@lib/recent-order';
 import { applyStorefrontErrors, storefrontRequest } from '@lib/storefront-browser';
 import { toast } from '@lib/toast';
@@ -166,6 +167,7 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
           orderNumber: string;
           orderId: string;
           paymentToken?: string;
+          total?: number;
         }>(`/order/${encodeURIComponent(product.slug)}`, {
           method: 'POST',
           body: {
@@ -177,6 +179,16 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
         });
         if (applyStorefrontErrors(res, form)) {
           saveRecentOrder(res.data.orderNumber, values.phone);
+          // Order total: the API's own figure if it returns one, else the
+          // server quote shown on this page (same server-side pricing).
+          trackPurchase({
+            orderNumber: res.data.orderNumber,
+            value:
+              res.data.total ??
+              quote?.total ??
+              product.effectivePrice * qty + fees[zone ?? 'inside_dhaka'],
+            currency: 'BDT',
+          });
           router.push(`/order-success/${res.data.orderNumber}`);
         }
       }}

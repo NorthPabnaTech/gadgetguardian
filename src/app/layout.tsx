@@ -5,6 +5,7 @@ import { Hind_Siliguri, Jost, Nunito_Sans } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 
 import { AppProviders } from '@/providers/app-providers';
+import { MetaPixel } from '@components/common/meta-pixel';
 import { SITE } from '@config/site';
 
 const body = Nunito_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           zIndex={9999}
         />
         <AppProviders>{children}</AppProviders>
+        <MetaPixel />
       </body>
     </html>
   );

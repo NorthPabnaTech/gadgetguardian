@@ -19,6 +19,7 @@ import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { useHydrated } from '@hooks/use-hydrated';
 import { SHIPPING_ZONE_LABELS, SHIPPING_ZONES, type ShippingZone } from '@lib/constants';
+import { trackPurchase } from '@lib/meta-pixel';
 import { saveRecentOrder } from '@lib/recent-order';
 import { applyStorefrontErrors, startGoogleLogin, storefrontRequest } from '@lib/storefront-browser';
 import { cn } from '@lib/utils';
@@ -144,6 +145,7 @@ export function CheckoutForm({ user, addresses, fees, className }: Props) {
           orderNumber: string;
           orderId: string;
           paymentToken?: string;
+          total?: number;
         }>('/orders', {
           method: 'POST',
           body: {
@@ -158,6 +160,16 @@ export function CheckoutForm({ user, addresses, fees, className }: Props) {
         });
         if (applyStorefrontErrors(res, form)) {
           saveRecentOrder(res.data.orderNumber, values.phone);
+          // Order total: the API's own figure if it returns one, else the
+          // server quote shown on this page (same server-side pricing).
+          trackPurchase({
+            orderNumber: res.data.orderNumber,
+            value:
+              res.data.total ??
+              quote?.total ??
+              items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+            currency: 'BDT',
+          });
           setPlaced(true);
           clear();
           router.push(`/order-success/${res.data.orderNumber}`);
